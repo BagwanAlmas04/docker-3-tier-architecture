@@ -1,0 +1,44 @@
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: myapp_db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpasswd
+      MYSQL_DATABASE: myappdb
+      MYSQL_USER: myappuser
+      MYSQL_PASSWORD: myapppassword
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  php:
+    build: ./php
+    container_name: myapp_php
+    restart: unless-stopped
+    depends_on:
+      - db
+    volumes:
+      - ./php:/var/www/html
+    environment:
+      DB_HOST: db
+      DB_NAME: myappdb
+      DB_USER: myappuser
+      DB_PASS: myapppassword
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: myapp_nginx
+    restart: unless-stopped
+    ports:
+      - "8081:80"
+    depends_on:
+      - php
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./php:/var/www/html:ro
+
+volumes:
+  db_data:
+
